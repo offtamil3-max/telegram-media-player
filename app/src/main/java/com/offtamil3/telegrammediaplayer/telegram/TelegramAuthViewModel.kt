@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import androidx.media3.datasource.DataSource
 
 data class TelegramAuthUiState(
     val status: String = "NOT_CONNECTED",
@@ -17,7 +18,32 @@ class TelegramAuthViewModel(application: Application) : AndroidViewModel(applica
 
     private val bridge = TdLibReflectionClient(application.applicationContext) { status, detail ->
         _uiState.value = TelegramAuthUiState(status, detail)
+        if (status == "READY") loadChats()
     }
+    private val repository = TdLibCloudRepository(bridge)
+    private val _chats = MutableStateFlow<List<CloudChat>>(emptyList())
+    val chats: StateFlow<List<CloudChat>> = _chats.asStateFlow()
+    private val _media = MutableStateFlow<List<CloudMedia>>(emptyList())
+    val media: StateFlow<List<CloudMedia>> = _media.asStateFlow()
+    private val _libraryError = MutableStateFlow<String?>(null)
+    val libraryError: StateFlow<String?> = _libraryError.asStateFlow()
+
+    fun loadChats() {
+        repository.loadChats { result ->
+            result.onSuccess { _chats.value = it; _libraryError.value = null }
+                .onFailure { _libraryError.value = it.message ?: "Unable to load Telegram chats" }
+        }
+    }
+
+    fun loadMessages(chatId: Long) {
+        repository.loadMessages(chatId) { result ->
+            result.onSuccess { _media.value = it; _libraryError.value = null }
+                .onFailure { _libraryError.value = it.message ?: "Unable to load chat media" }
+        }
+    }
+
+    fun streamingDataSourceFactory(item: CloudMedia): DataSource.Factory =
+        TdLibStreamingDataSourceFactory(item.fileId, item.size, TdLibReflectionRangeReader(bridge))
 
     fun connect() {
         if (!TelegramApiConfig.isConfigured) {

@@ -22,7 +22,7 @@ This repository is being built incrementally. The initial commit establishes the
 - Android SDK 35
 - Android device/emulator with Android 8.0 (API 26) or newer
 
-## Open and build
+## Build the TDLib-enabled APK from GitHub Actions (mobile-friendly)\n\n1. Add repository Actions secrets `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` under **Settings → Secrets and variables → Actions**.\n2. Open **Actions → Build Telegram Media Player APK with official TDLib**.\n3. Select **Run workflow** and wait for the native TDLib build and Android APK build to finish.\n4. Download the `telegram-media-player-debug-apk` artifact from the completed run.\n\nSee `TDLIB_ANDROID_SETUP.md` for credential handling and native runtime details. The workflow may take a while because TDLib and its Android native libraries are compiled from source.\n\n## Open and build
 
 1. Clone this repository.
 2. Open the project root in Android Studio.

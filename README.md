@@ -54,7 +54,7 @@ Do not replace official authentication with website scraping or unofficial login
 ## Roadmap
 
 - [x] Initial Android project and Compose navigation shell
-- [ ] Official TDLib authentication and encrypted session lifecycle
+- [x] TDLib authentication flow, encrypted database-key storage, and login UI integration (runtime build and device verification pending)
 - [ ] Chats and media browsing
 - [ ] Photo viewer
 - [ ] Media3 video player

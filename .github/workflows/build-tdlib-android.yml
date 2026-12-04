@@ -28,6 +28,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake gperf php-cli perl python3 unzip zip wget curl openjdk-17-jdk
 
+      - name: Set up Java and Android SDK for app build
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Build official TDLib for Android
         working-directory: tdlib-src/example/android
         run: |
@@ -59,12 +65,6 @@ jobs:
           cp -R tdlib-src/example/android/tdlib/java/org/drinkless/tdlib/. app/src/main/java/org/drinkless/tdlib/
           cp -R tdlib-src/example/android/tdlib/libs/. app/src/main/jniLibs/
           find app/src/main/jniLibs -name 'libtdjni.so' -print
-
-      - name: Set up Java and Android SDK for app build
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
 
       - uses: android-actions/setup-android@v3
 

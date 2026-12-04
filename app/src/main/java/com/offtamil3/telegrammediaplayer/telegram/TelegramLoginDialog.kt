@@ -17,6 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -62,7 +64,9 @@ fun TelegramLoginDialog(
                 when (state.status) {
                     "WAIT_PHONE" -> OutlinedTextField(
                         value = phone, onValueChange = { phone = it },
-                        label = { Text("Phone number, e.g. +91…") },
+                        label = { Text("International phone number") },
+                        supportingText = { Text("Include country code, e.g. +91XXXXXXXXXX. Use digits only after the +.") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         modifier = Modifier.fillMaxWidth()
                     )
                     "WAIT_CODE" -> OutlinedTextField(
@@ -94,7 +98,7 @@ fun TelegramLoginDialog(
             when (state.status) {
                 "NOT_CONNECTED", "CONFIGURATION_REQUIRED", "UNAVAILABLE", "CLOSED" ->
                     Button(onClick = onConnect) { Text("Start connection") }
-                "WAIT_PHONE" -> Button(onClick = { onPhone(phone) }, enabled = phone.isNotBlank()) { Text("Continue") }
+                "WAIT_PHONE" -> Button(onClick = { onPhone(phone) }, enabled = phone.filter { it.isDigit() }.length in 8..15 && phone.trim().startsWith("+")) { Text("Continue") }
                 "WAIT_CODE" -> Button(onClick = { onCode(code) }, enabled = code.isNotBlank()) { Text("Verify code") }
                 "WAIT_PASSWORD" -> Button(onClick = { onPassword(password) }, enabled = password.isNotBlank()) { Text("Verify password") }
                 "WAIT_EMAIL" -> Button(onClick = { onEmail(email) }, enabled = email.isNotBlank()) { Text("Continue") }

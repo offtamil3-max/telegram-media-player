@@ -146,7 +146,11 @@ internal class TdLibReflectionClient(
         }
     }
 
-    private fun send(functionName: String, configure: FunctionBuilder.() -> Unit) {
+    internal fun execute(functionName: String, fields: Map<String, Any?> = emptyMap(), onResult: ((Any?) -> Unit)? = null) {
+        send(functionName, { fields.forEach { (name, value) -> set(name, value) } }, onResult)
+    }
+
+    private fun send(functionName: String, configure: FunctionBuilder.() -> Unit, onResult: ((Any?) -> Unit)? = null) {
         val activeClient = client ?: run {
             onState("ERROR", "TDLib client is not initialized.")
             return
@@ -158,6 +162,7 @@ internal class TdLibReflectionClient(
             val handler = Proxy.newProxyInstance(handlerType.classLoader, arrayOf(handlerType)) { _, method, args ->
                 if (method.name == "onResult") {
                     val result = args?.firstOrNull()
+                    onResult?.invoke(result)
                     if (result?.javaClass?.simpleName == "Error") {
                         val code = readField(result, "code")
                         val message = readField(result, "message")?.toString()

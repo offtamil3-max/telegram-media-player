@@ -24,6 +24,9 @@ internal class TdLibReflectionClient(
     fun start() {
         if (client != null) return
         try {
+            // The pinned prebuilt AAR supplies libtdjni.so but its generated Java
+            // classes do not load it automatically. Load JNI before resolving Client.
+            System.loadLibrary("tdjni")
             val clientClass = Class.forName("org.drinkless.tdlib.Client")
             resultHandlerType = Class.forName("org.drinkless.tdlib.Client\$ResultHandler")
             val updateHandler = Proxy.newProxyInstance(

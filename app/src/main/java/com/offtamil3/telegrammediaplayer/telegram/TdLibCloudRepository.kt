@@ -3,8 +3,8 @@ package com.offtamil3.telegrammediaplayer.telegram
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-internal data class CloudChat(val id: Long, val title: String, val lastMessage: String = "")
-internal data class CloudMedia(
+data class CloudChat(val id: Long, val title: String, val lastMessage: String = "")
+data class CloudMedia(
     val chatId: Long,
     val messageId: Long,
     val fileId: Int,

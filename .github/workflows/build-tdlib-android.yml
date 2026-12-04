@@ -3,7 +3,7 @@ name: Build Telegram Media Player APK (prebuilt TDLib)
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'feature/libvlc-advanced-player']
     paths:
       - '.github/workflows/build-tdlib-android.yml'
       - 'app/**'

@@ -1,0 +1,52 @@
+name: Build official TDLib Android runtime
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build-tdlib:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v4
+
+      - name: Checkout official TDLib source
+        uses: actions/checkout@v4
+        with:
+          repository: tdlib/td
+          path: tdlib-src
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake gperf php-cli perl python3 unzip zip wget curl openjdk-17-jdk
+
+      - name: Build TDLib for Android using upstream scripts
+        working-directory: tdlib-src/example/android
+        run: |
+          chmod +x ./*.sh
+          ./check-environment.sh
+          ./fetch-sdk.sh
+          ./build-openssl.sh
+          ./build-tdlib.sh
+
+      - name: Show generated outputs
+        run: |
+          find tdlib-src/example/android/tdlib -maxdepth 4 -type f | head -200
+
+      - name: Upload official TDLib Android runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: tdlib-android-runtime
+          path: |
+            tdlib-src/example/android/tdlib/tdlib.zip
+            tdlib-src/example/android/tdlib/tdlib-debug.zip
+            tdlib-src/example/android/tdlib/java/**
+            tdlib-src/example/android/tdlib/libs/**
+          if-no-files-found: error
+          retention-days: 14

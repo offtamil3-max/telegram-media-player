@@ -8,41 +8,17 @@ The root `.gitignore` excludes `secrets.properties`. Do not paste credentials in
 
 Important: Telegram API ID/hash identify your Telegram application. They are not the same as a user's OTP or 2-step-verification password. Values compiled into an Android APK can be extracted by someone inspecting the APK, so never treat a client API hash as a password. Never embed a user's login code, 2FA password, or TDLib database encryption key in the app binary or repository.
 
-## 2. Build the official TDLib Android Java/JNI library
+## 2. TDLib Android runtime (prebuilt)
 
-This app uses Telegram's official TDLib Java/JNI interface. TDLib is not a normal pure-Kotlin Maven dependency: the Java API classes and matching native JNI libraries must be built together for the Android ABIs you intend to support.
+To avoid compiling TDLib's large C++ source tree on every app build, the app resolves a prebuilt AAR from JitPack:
 
-Follow the upstream Android build guide:
-https://github.com/tdlib/td/tree/master/example/android
+`com.github.capullo-tech:lib-tdlib-android:11850efeb5791d4fd386c0eeec1ebce4c5080435`
 
-The upstream process builds OpenSSL and TDLib, then produces:
-- Java sources under the generated `tdlib/java` directory
-- ABI-specific JNI libraries under the generated `tdlib/libs` directory
+The pinned mirror packages the generated `org.drinkless.tdlib.Client` / `TdApi` Java API together with matching `libtdjni.so`, `libsslx.so`, and `libcryptox.so` libraries for four Android ABIs. Its NOTICE records the upstream TGX-Android/tdlib source commit and the relevant licenses. This is a third-party prebuilt redistribution, not a direct binary release from Telegram; keep the dependency pinned and review its provenance before changing it.
 
-Use the same TDLib source revision for the Java sources and native libraries. Do not mix versions. Keep the upstream license notices with any redistributed binaries.
+The GitHub Actions APK workflow now downloads this dependency through Gradle and builds only the Android app. It no longer checks out TDLib source or runs the multi-hour OpenSSL/TDLib native compilation scripts. The first run can still take longer while dependencies download; later runs benefit from Gradle caching. No fixed ten-minute completion time can be promised.
 
-For this project, place the generated Java package under:
-`app/src/main/java/org/drinkless/tdlib/`
-
-Place the generated native libraries under:
-`app/src/main/jniLibs/<abi>/`
-
-At minimum, build for the device ABI you intend to test (most modern Android phones use `arm64-v8a`). Add other ABIs only when you have built and tested them.
-
-## 2A. Build the runtime from GitHub Actions (mobile-only workflow)
-
-This repository includes a manual workflow named **Build official TDLib Android runtime** at:
-`.github/workflows/build-tdlib-android.yml`
-
-1. Open the repository's **Actions** tab.
-2. Select **Build official TDLib Android runtime**.
-3. Choose **Run workflow** and wait for the job to finish. The upstream native build can take a long time.
-4. Open the completed run and download the `tdlib-android-runtime` artifact.
-5. Extract the archive. Copy the generated `java/org/drinkless/tdlib/` directory into `app/src/main/java/org/drinkless/tdlib/`.
-6. Copy each generated ABI directory containing `libtdjni.so` into `app/src/main/jniLibs/<abi>/`.
-7. Rebuild the Android app.
-
-The workflow installs the Java API and JNI libraries into its temporary checkout, builds the app, and uploads a `telegram-media-player-debug-apk` artifact. Download that APK from the completed Actions run. It also uploads a separate `tdlib-android-runtime` artifact. The Java API and JNI libraries must come from the same TDLib build. Real login still needs to be tested on an Android device. If Actions secrets are not configured, the APK builds without Telegram API configuration and the app will show a configuration-required message.
+`settings.gradle.kts` includes JitPack and `app/build.gradle.kts` declares the pinned AAR. Do not manually copy Java or JNI files into the repository.
 
 ## 3. Authentication lifecycle
 

@@ -161,6 +161,9 @@ private fun TelegramMediaPlayerApp() {
     )
 
     playing?.let { selected ->
+        var vlcPath by remember(selected.fileId) { mutableStateOf<String?>(null) }
+        var vlcLoading by remember(selected.fileId) { mutableStateOf(false) }
+        var vlcError by remember(selected.fileId) { mutableStateOf<String?>(null) }
         val player = remember(selected.fileId) {
             val factory = DefaultMediaSourceFactory(vm.streamingDataSourceFactory(selected))
             ExoPlayer.Builder(context).setMediaSourceFactory(factory).build().apply {
@@ -174,7 +177,26 @@ private fun TelegramMediaPlayerApp() {
             Surface(shape = MaterialTheme.shapes.large) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(selected.title)
-                    AndroidView(factory = { PlayerView(it).apply { this.player = player } }, modifier = Modifier.fillMaxWidth().height(260.dp))
+                    if (vlcPath == null) {
+                        AndroidView(factory = { PlayerView(it).apply { this.player = player } }, modifier = Modifier.fillMaxWidth().height(260.dp))
+                        Button(
+                            enabled = !vlcLoading,
+                            onClick = {
+                                vlcLoading = true
+                                vlcError = null
+                                vm.loadFileForViewer(selected) { result ->
+                                    result.onSuccess { vlcPath = it }
+                                        .onFailure { vlcError = it.message ?: "Could not cache video for VLC" }
+                                    vlcLoading = false
+                                }
+                            }
+                        ) { Text(if (vlcLoading) "Preparing VLC…" else "Open with VLC (download first)") }
+                    } else {
+                        LibVlcPlayer(filePath = vlcPath!!)
+                        Text("LibVLC compatibility playback • local cached file")
+                        Button(onClick = { vlcPath = null }) { Text("Back to cloud streaming") }
+                    }
+                    if (vlcError != null) Text(vlcError!!, color = MaterialTheme.colorScheme.error)
                     Button(onClick = { player.pause(); playing = null }) { Text("Close player") }
                 }
             }

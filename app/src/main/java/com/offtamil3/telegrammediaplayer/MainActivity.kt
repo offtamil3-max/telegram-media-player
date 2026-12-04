@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Refresh
@@ -90,6 +92,7 @@ private fun TelegramMediaPlayerApp() {
     var showLogin by remember { mutableStateOf(false) }
     var selectedChatId by remember { mutableStateOf<Long?>(null) }
     var selectedChatTitle by remember { mutableStateOf<String?>(null) }
+    var selectedFolder by remember { mutableStateOf<String?>(null) }
     var playingMedia by remember { mutableStateOf<CloudMedia?>(null) }
     val vm: TelegramAuthViewModel = viewModel()
     val auth by vm.uiState.collectAsState()
@@ -144,16 +147,45 @@ private fun TelegramMediaPlayerApp() {
                     item { Text("Open Chats to browse your Telegram conversations.") }
                 }
                 1 -> {
-                    item { Text("Your Telegram chats", style = MaterialTheme.typography.titleLarge) }
-                    if (chats.isEmpty()) item {
-                        Text(if (auth.status == "READY") "No chats loaded yet. Tap Refresh." else "Connect Telegram first.")
-                    }
-                    items(chats, key = { it.id }) { chat ->
-                        ChatRow(chat) {
-                            selectedChatId = chat.id
-                            selectedChatTitle = chat.title
-                            vm.loadMessages(chat.id)
-                            selectedTab = 2
+                    if (selectedFolder == null) {
+                        item { Text("Cloud Drive", style = MaterialTheme.typography.titleLarge) }
+                        item { Text("Your Telegram chats are organized into separate cloud folders. Files are streamed on demand; opening a folder does not download every media file.") }
+                        if (chats.isEmpty()) item {
+                            Text(if (auth.status == "READY") "No chats loaded yet. Tap Refresh." else "Connect Telegram first.")
+                        }
+                        listOf("Channels", "Groups", "Private Chats", "Saved Messages").forEach { folder ->
+                            item(key = "folder-$folder") {
+                                val count = chats.count { it.folder == folder }
+                                Card(Modifier.fillMaxWidth().clickable { selectedFolder = folder }) {
+                                    Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                        Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Column(Modifier.weight(1f)) {
+                                            Text(folder, style = MaterialTheme.typography.titleMedium)
+                                            Text("$count chats", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        item {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { selectedFolder = null }) {
+                                    Icon(Icons.Default.ArrowBack, contentDescription = null)
+                                    Text("Folders")
+                                }
+                                Text(selectedFolder!!, style = MaterialTheme.typography.titleLarge)
+                            }
+                        }
+                        val folderChats = chats.filter { it.folder == selectedFolder }
+                        if (folderChats.isEmpty()) item { Text("No chats in this folder yet.") }
+                        items(folderChats, key = { it.id }) { chat ->
+                            ChatRow(chat) {
+                                selectedChatId = chat.id
+                                selectedChatTitle = chat.title
+                                vm.loadMessages(chat.id)
+                                selectedTab = 2
+                            }
                         }
                     }
                 }
@@ -245,7 +277,7 @@ private fun MediaRow(item: CloudMedia, onClick: () -> Unit) {
             Icon(if (item.isVideo) Icons.Default.Image else Icons.Default.Collections, contentDescription = null)
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleMedium)
-                Text(if (item.isVideo) "Cloud video • online playback" else item.mimeType, style = MaterialTheme.typography.bodySmall)
+                Text("${item.kind} • cloud file • online access", style = MaterialTheme.typography.bodySmall)
                 Text(if (item.size > 0) "${item.size / (1024 * 1024)} MB" else "Size unknown", style = MaterialTheme.typography.labelSmall)
             }
         }

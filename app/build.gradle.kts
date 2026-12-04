@@ -1,9 +1,23 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
+
+val telegramSecrets = Properties().apply {
+    val secretsFile = rootProject.file("secrets.properties")
+    if (secretsFile.exists()) secretsFile.inputStream().use(::load)
+}
+val telegramApiId = providers.environmentVariable("TELEGRAM_API_ID").orNull
+    ?: telegramSecrets.getProperty("TELEGRAM_API_ID")
+    ?: "0"
+val telegramApiHash = providers.environmentVariable("TELEGRAM_API_HASH").orNull
+    ?: telegramSecrets.getProperty("TELEGRAM_API_HASH")
+    ?: ""
+val escapedApiHash = telegramApiHash.replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
     namespace = "com.offtamil3.telegrammediaplayer"
@@ -16,6 +30,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("int", "TELEGRAM_API_ID", telegramApiId)
+        buildConfigField("String", "TELEGRAM_API_HASH", "\"$escapedApiHash\"")
     }
 
     buildTypes {
@@ -37,7 +53,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }

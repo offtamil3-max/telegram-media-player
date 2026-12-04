@@ -29,6 +29,21 @@ Place the generated native libraries under:
 
 At minimum, build for the device ABI you intend to test (most modern Android phones use `arm64-v8a`). Add other ABIs only when you have built and tested them.
 
+## 2A. Build the runtime from GitHub Actions (mobile-only workflow)
+
+This repository includes a manual workflow named **Build official TDLib Android runtime** at:
+`.github/workflows/build-tdlib-android.yml`
+
+1. Open the repository's **Actions** tab.
+2. Select **Build official TDLib Android runtime**.
+3. Choose **Run workflow** and wait for the job to finish. The upstream native build can take a long time.
+4. Open the completed run and download the `tdlib-android-runtime` artifact.
+5. Extract the archive. Copy the generated `java/org/drinkless/tdlib/` directory into `app/src/main/java/org/drinkless/tdlib/`.
+6. Copy each generated ABI directory containing `libtdjni.so` into `app/src/main/jniLibs/<abi>/`.
+7. Rebuild the Android app.
+
+The artifact is a build output, not an APK. The Java API and JNI libraries must come from the same TDLib build. The repository's normal Android CI checks Kotlin/Compose compilation; real login still requires this runtime and testing on an Android device.
+
 ## 3. Authentication lifecycle
 
 The app must create a TDLib client and process authorization updates. The UI should respond to TDLib authorization states:

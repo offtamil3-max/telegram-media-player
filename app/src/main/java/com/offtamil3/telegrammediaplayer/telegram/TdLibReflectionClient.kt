@@ -86,7 +86,7 @@ internal class TdLibReflectionClient(
         send("RegisterUser") {
             set("firstName", firstName)
             set("lastName", lastName)
-            set("termsOfServiceId", null)
+            set("disableNotification", false)
         }
 
     @Synchronized

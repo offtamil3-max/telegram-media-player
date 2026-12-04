@@ -161,7 +161,15 @@ internal class TdLibReflectionClient(
                     if (result?.javaClass?.simpleName == "Error") {
                         val code = readField(result, "code")
                         val message = readField(result, "message")?.toString()
-                        onState("ERROR", "Telegram error ${code ?: ""}: ${message ?: "Request failed"}")
+                        val errorText = message ?: "Request failed"
+                        if (code?.toString() == "400" && errorText.contains("PHONE_NUMBER_INVALID", ignoreCase = true)) {
+                            onState(
+                                "WAIT_PHONE",
+                                "Telegram rejected this phone number. Enter the full international format with +country code (for India: +91 followed by your 10-digit mobile number). Check every digit and try again."
+                            )
+                        } else {
+                            onState("ERROR", "Telegram error ${code ?: ""}: $errorText")
+                        }
                     }
                 }
                 null

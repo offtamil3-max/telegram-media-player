@@ -114,18 +114,30 @@ internal class TdLibCloudRepository(private val client: TdLibReflectionClient) {
             else -> null
         } ?: return null
         val id = (field(file, "id") as? Number)?.toInt() ?: return null
-        val size = ((field(file, "size") ?: field(file, "expectedSize")) as? Number)?.toLong() ?: 0L
-        val mime = field(mediaObject, "mimeType") as? String
-            ?: field(file, "mimeType") as? String
-            ?: when (pair.second) {
-                "Video", "Animation" -> "video/mp4"
-                "Image" -> "image/jpeg"
-                "Audio", "Voice" -> "audio/*"
-                else -> "application/octet-stream"
-            }
+        val size = ((field(file, "size") as? Number)?.toLong()?.takeIf { it > 0L }
+            ?: (field(file, "expectedSize") as? Number)?.toLong()
+            ?: 0L)
         val name = (field(mediaObject, "fileName") as? String)
             ?: (field(file, "fileName") as? String)
             ?: "${pair.second} ${(field(message, "id") as? Number)?.toLong() ?: ""}"
+        val declaredMime = (field(mediaObject, "mimeType") as? String)
+            ?: (field(file, "mimeType") as? String)
+        val extension = name.substringAfterLast('.', "").lowercase()
+        val mime = declaredMime?.takeIf { it.isNotBlank() } ?: when {
+            extension in setOf("mkv") -> "video/x-matroska"
+            extension in setOf("mp4", "m4v", "mov") -> "video/mp4"
+            extension in setOf("webm") -> "video/webm"
+            extension in setOf("avi") -> "video/x-msvideo"
+            extension in setOf("jpg", "jpeg") -> "image/jpeg"
+            extension == "png" -> "image/png"
+            extension == "webp" -> "image/webp"
+            pair.second == "Video" || pair.second == "Animation" -> "video/mp4"
+            pair.second == "Image" -> "image/jpeg"
+            pair.second == "Audio" || pair.second == "Voice" -> "audio/*"
+            else -> "application/octet-stream"
+        }
+        val isVideo = pair.second == "Video" || pair.second == "Animation" ||
+            mime.startsWith("video/") || extension in setOf("mkv", "mp4", "m4v", "mov", "webm", "avi")
         return CloudMedia(
             chatId = chatId,
             messageId = (field(message, "id") as? Number)?.toLong() ?: 0L,
@@ -133,7 +145,7 @@ internal class TdLibCloudRepository(private val client: TdLibReflectionClient) {
             title = name,
             mimeType = mime,
             size = size,
-            isVideo = pair.second == "Video" || pair.second == "Animation",
+            isVideo = isVideo,
             kind = pair.second
         )
     }

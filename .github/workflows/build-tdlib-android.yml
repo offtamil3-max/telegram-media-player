@@ -1,4 +1,4 @@
-name: Build Telegram Media Player APK with official TDLib
+name: Build Telegram Media Player APK (prebuilt TDLib)
 
 on:
   workflow_dispatch:
@@ -6,10 +6,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: telegram-media-player-apk
+  cancel-in-progress: true
+
 jobs:
   build:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 360
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
       TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
@@ -17,66 +21,33 @@ jobs:
       - name: Checkout app
         uses: actions/checkout@v4
 
-      - name: Checkout official TDLib source
-        uses: actions/checkout@v4
-        with:
-          repository: tdlib/td
-          path: tdlib-src
-
-      - name: Install native build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential cmake gperf php-cli perl python3 unzip zip wget curl openjdk-17-jdk
-
-      - name: Set up Java and Android SDK for app build
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Build official TDLib for Android
-        working-directory: tdlib-src/example/android
-        run: |
-          chmod +x ./*.sh
-          ./check-environment.sh
-          # Avoid the upstream `yes | sdkmanager --licenses` pipe, which can emit
-          # a Broken pipe when sdkmanager closes stdin after accepting licenses.
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('fetch-sdk.sh')
-          s = p.read_text()
-          old = 'yes | $SDKMANAGER --licenses >/dev/null || exit 1'
-          new = '"$SDKMANAGER" --licenses < <(printf \'y\\n%.0s\' {1..100}) || exit 1'
-          if old not in s:
-              raise SystemExit('Expected sdkmanager license command not found in fetch-sdk.sh')
-          p.write_text(s.replace(old, new))
-          s = p.read_text().replace('$SDKMANAGER --install "ndk;$ANDROID_NDK_VERSION" "cmake;3.22.1" "build-tools;34.0.0" "platforms;android-34" > /dev/null || exit 1', '$SDKMANAGER --install "ndk;$ANDROID_NDK_VERSION" "cmake;3.22.1" "build-tools;34.0.0" "platforms;android-34" || exit 1')
-          p.write_text(s)
-          PY
-          ./fetch-sdk.sh
-          ./build-openssl.sh
-          ./build-tdlib.sh
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Install generated TDLib Java API and JNI libraries into app
-        run: |
-          test -d tdlib-src/example/android/tdlib/java/org/drinkless/tdlib
-          test -d tdlib-src/example/android/tdlib/libs
-          mkdir -p app/src/main/java/org/drinkless/tdlib app/src/main/jniLibs
-          cp -R tdlib-src/example/android/tdlib/java/org/drinkless/tdlib/. app/src/main/java/org/drinkless/tdlib/
-          cp -R tdlib-src/example/android/tdlib/libs/. app/src/main/jniLibs/
-          find app/src/main/jniLibs -name 'libtdjni.so' -print
-
-      - uses: android-actions/setup-android@v3
-
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
       - name: Install Android SDK platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Build debug APK
-        run: gradle assembleDebug
+      - name: Build debug APK with prebuilt TDLib
+        run: gradle --no-daemon --parallel --build-cache assembleDebug
+
+      - name: Verify APK and TDLib JNI are packaged
+        run: |
+          APK=$(find app/build/outputs/apk/debug -name '*.apk' -print -quit)
+          test -n "$APK"
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libtdjni.so'
+          echo "APK ready: $APK"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -84,16 +55,4 @@ jobs:
           name: telegram-media-player-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload TDLib runtime separately
-        uses: actions/upload-artifact@v4
-        with:
-          name: tdlib-android-runtime
-          path: |
-            tdlib-src/example/android/tdlib/tdlib.zip
-            tdlib-src/example/android/tdlib/tdlib-debug.zip
-            tdlib-src/example/android/tdlib/java/**
-            tdlib-src/example/android/tdlib/libs/**
-          if-no-files-found: warn
           retention-days: 14

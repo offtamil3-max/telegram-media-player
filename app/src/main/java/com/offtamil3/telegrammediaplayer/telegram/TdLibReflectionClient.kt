@@ -147,10 +147,10 @@ internal class TdLibReflectionClient(
     }
 
     internal fun execute(functionName: String, fields: Map<String, Any?> = emptyMap(), onResult: ((Any?) -> Unit)? = null) {
-        send(functionName, { fields.forEach { (name, value) -> set(name, value) } }, onResult)
+        send(functionName, onResult) { fields.forEach { (name, value) -> set(name, value) } }
     }
 
-    private fun send(functionName: String, configure: FunctionBuilder.() -> Unit, onResult: ((Any?) -> Unit)? = null) {
+    private fun send(functionName: String, onResult: ((Any?) -> Unit)? = null, configure: FunctionBuilder.() -> Unit) {
         val activeClient = client ?: run {
             onState("ERROR", "TDLib client is not initialized.")
             return

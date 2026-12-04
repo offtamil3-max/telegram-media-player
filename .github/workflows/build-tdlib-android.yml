@@ -52,8 +52,8 @@ jobs:
             exit 1
           fi
           echo "Using SDK manager: $SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Build debug APK with prebuilt TDLib
         run: gradle --no-daemon --parallel --build-cache assembleDebug

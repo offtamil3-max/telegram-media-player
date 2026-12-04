@@ -4,7 +4,7 @@
 
 Copy `secrets.properties.example` to `secrets.properties` in the project root and replace the sample values with your own Telegram API ID and API hash.
 
-The root `.gitignore` excludes `secrets.properties`. Do not paste credentials into Kotlin files, README files, screenshots, issues, or chat messages. For CI builds, set repository Actions secrets named `TELEGRAM_API_ID` and `TELEGRAM_API_HASH`; the Gradle build reads those environment variables.
+The root `.gitignore` excludes `secrets.properties`. Do not paste credentials into Kotlin files, README files, screenshots, issues, or chat messages. For CI builds, set repository Actions secrets named `TELEGRAM_API_ID` and `TELEGRAM_API_HASH`; the APK workflow reads those environment variables. In GitHub, open the repository **Settings → Secrets and variables → Actions → New repository secret** and add each value there. Do not create a normal repository variable for credentials.
 
 Important: Telegram API ID/hash identify your Telegram application. They are not the same as a user's OTP or 2-step-verification password. Values compiled into an Android APK can be extracted by someone inspecting the APK, so never treat a client API hash as a password. Never embed a user's login code, 2FA password, or TDLib database encryption key in the app binary or repository.
 
@@ -42,7 +42,7 @@ This repository includes a manual workflow named **Build official TDLib Android 
 6. Copy each generated ABI directory containing `libtdjni.so` into `app/src/main/jniLibs/<abi>/`.
 7. Rebuild the Android app.
 
-The artifact is a build output, not an APK. The Java API and JNI libraries must come from the same TDLib build. The repository's normal Android CI checks Kotlin/Compose compilation; real login still requires this runtime and testing on an Android device.
+The workflow installs the Java API and JNI libraries into its temporary checkout, builds the app, and uploads a `telegram-media-player-debug-apk` artifact. Download that APK from the completed Actions run. It also uploads a separate `tdlib-android-runtime` artifact. The Java API and JNI libraries must come from the same TDLib build. Real login still needs to be tested on an Android device. If Actions secrets are not configured, the APK builds without Telegram API configuration and the app will show a configuration-required message.
 
 ## 3. Authentication lifecycle
 

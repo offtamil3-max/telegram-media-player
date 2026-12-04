@@ -22,7 +22,22 @@ This repository is being built incrementally. The initial commit establishes the
 - Android SDK 35
 - Android device/emulator with Android 8.0 (API 26) or newer
 
-## Build the TDLib-enabled APK from GitHub Actions (mobile-friendly)\n\n1. Add repository Actions secrets `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` under **Settings → Secrets and variables → Actions**.\n2. Open **Actions → Build Telegram Media Player APK with official TDLib**.\n3. Select **Run workflow** and wait for the native TDLib build and Android APK build to finish.\n4. Download the `telegram-media-player-debug-apk` artifact from the completed run.\n\nSee `TDLIB_ANDROID_SETUP.md` for credential handling and native runtime details. The workflow may take a while because TDLib and its Android native libraries are compiled from source.\n\n## Open and build
+## Build the APK from GitHub Actions (mobile-friendly)
+
+The app uses a pinned prebuilt Android TDLib JNI package, so GitHub Actions no longer compiles the large TDLib C++ codebase on every APK build.
+
+1. Add repository Actions secrets `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` under **Settings → Secrets and variables → Actions**.
+2. Open **Actions → Build Telegram Media Player APK (prebuilt TDLib)**.
+3. Select **Run workflow**.
+4. When the run succeeds, download the `telegram-media-player-debug-apk` artifact.
+
+The first run still downloads Gradle and Android dependencies, so its duration depends on GitHub/JitPack availability and cache state. Later runs should be faster because Gradle dependencies are cached. A ten-minute completion cannot be guaranteed.
+
+The prebuilt TDLib package is pinned to commit `11850efeb5791d4fd386c0eeec1ebce4c5080435` of the `capullo-tech/lib-tdlib-android` mirror. Its README and NOTICE identify the bundled Java API and JNI binaries as a verbatim redistribution from TGX-Android/tdlib; this is not a fresh native build from Telegram's upstream repository.
+
+See `TDLIB_ANDROID_SETUP.md` for provenance and credential handling.
+
+## Open and build
 
 1. Clone this repository.
 2. Open the project root in Android Studio.

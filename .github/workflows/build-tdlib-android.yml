@@ -1,16 +1,18 @@
-name: Build official TDLib Android runtime
+name: Build Telegram Media Player APK with official TDLib
 
 on:
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
-  build-tdlib:
+  build:
     runs-on: ubuntu-22.04
     timeout-minutes: 360
+    env:
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
     steps:
       - name: Checkout app
         uses: actions/checkout@v4
@@ -21,12 +23,12 @@ jobs:
           repository: tdlib/td
           path: tdlib-src
 
-      - name: Install build dependencies
+      - name: Install native build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake gperf php-cli perl python3 unzip zip wget curl openjdk-17-jdk
 
-      - name: Build TDLib for Android using upstream scripts
+      - name: Build official TDLib for Android
         working-directory: tdlib-src/example/android
         run: |
           chmod +x ./*.sh
@@ -35,11 +37,42 @@ jobs:
           ./build-openssl.sh
           ./build-tdlib.sh
 
-      - name: Show generated outputs
+      - name: Install generated TDLib Java API and JNI libraries into app
         run: |
-          find tdlib-src/example/android/tdlib -maxdepth 4 -type f | head -200
+          test -d tdlib-src/example/android/tdlib/java/org/drinkless/tdlib
+          test -d tdlib-src/example/android/tdlib/libs
+          mkdir -p app/src/main/java/org/drinkless/tdlib app/src/main/jniLibs
+          cp -R tdlib-src/example/android/tdlib/java/org/drinkless/tdlib/. app/src/main/java/org/drinkless/tdlib/
+          cp -R tdlib-src/example/android/tdlib/libs/. app/src/main/jniLibs/
+          find app/src/main/jniLibs -name 'libtdjni.so' -print
 
-      - name: Upload official TDLib Android runtime
+      - name: Set up Java and Android SDK for app build
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build debug APK
+        run: gradle assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: telegram-media-player-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload TDLib runtime separately
         uses: actions/upload-artifact@v4
         with:
           name: tdlib-android-runtime
@@ -48,5 +81,5 @@ jobs:
             tdlib-src/example/android/tdlib/tdlib-debug.zip
             tdlib-src/example/android/tdlib/java/**
             tdlib-src/example/android/tdlib/libs/**
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14

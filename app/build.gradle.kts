@@ -21,7 +21,7 @@ val escapedApiHash = telegramApiHash.replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
     namespace = "com.offtamil3.telegrammediaplayer"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.offtamil3.telegrammediaplayer"

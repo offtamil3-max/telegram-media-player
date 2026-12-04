@@ -4,7 +4,7 @@ A native Android Telegram media browser, player, downloader and offline smart ga
 
 ## Current implementation status
 
-This repository is being built incrementally. The initial commit establishes the Android project, Compose navigation shell and module architecture. Telegram login, TDLib media sync, downloads, MediaStore integration and playback must be implemented and tested in subsequent milestones; the starter UI does not pretend those services are already connected.
+The project now includes Telegram TDLib authentication, a first cloud-drive folder UI (Channels, Groups, Private Chats, Saved Messages), and paged chat-history media metadata retrieval. Full-history synchronization, all-format viewers, multi-audio/subtitle playback, durable sync state, downloads and gallery integration remain in progress and require implementation and testing.
 
 ## Stack
 
@@ -70,9 +70,11 @@ Do not replace official authentication with website scraping or unofficial login
 
 - [x] Initial Android project and Compose navigation shell
 - [x] TDLib authentication flow, encrypted database-key storage, and login UI integration (runtime build and device verification pending)
+- [x] Initial cloud-drive folders for Channels, Groups, Private Chats and Saved Messages, with paged chat-history media metadata retrieval (device verification pending)
+- [ ] Complete chat-list pagination and guaranteed Saved Messages discovery
 - [ ] Chats and media browsing
-- [ ] Photo viewer
-- [ ] Media3 video player
+- [ ] Built-in image viewer, document/PDF reader and audio player
+- [ ] Full-screen Media3 video player with embedded/external subtitle and audio-track selection
 - [ ] WorkManager download queue and retry handling
 - [ ] MediaStore public Pictures/Movies publishing
 - [ ] Offline gallery, favorites and search
